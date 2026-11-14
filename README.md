@@ -9,12 +9,14 @@ The toolkit behind my daily habit: **read one open-source project, file one veri
 | File | Purpose |
 |---|---|
 | `file_issue.py` | File a GitHub issue from the CLI (stdlib only). Reads `GITHUB_TOKEN` or the stored git credential. |
+| `scan_patterns.py` | Static scan for four mechanical bug patterns (finally-return, discarded str result, `lstrip` charset, mutable default). Candidates, not verdicts. |
 | `METHODOLOGY.md` | The bug patterns I hunt for, ranked by hit rate, each born from a real find. |
 
 ## Usage
 
 ```bash
 python file_issue.py --repo owner/repo --title "fix: ..." --body-file issue.md
+python scan_patterns.py path/to/repo
 ```
 
 ## Ground rules
@@ -27,5 +29,5 @@ python file_issue.py --repo owner/repo --title "fix: ..." --body-file issue.md
 
 ## Track record
 
-22 real bugs found across 22 repos (1 PR + 21 issues), every one with a minimal
-repro or a line-level code-path proof.
+27 issues and 2 PRs across 27 repos, every one with a minimal repro or a
+line-level code-path proof. One PR merged upstream.

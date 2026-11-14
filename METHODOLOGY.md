@@ -22,6 +22,11 @@ Patterns that actually hit, each proven by a real find.
     real values (`set(code) - set(data)`); a whole class of data goes unreachable.
 11. **Guard asymmetry in one function** - one branch checks existence, its sibling
     forgets; zero-value defaults leak into comparisons.
+12. **`finally: return`** - a return inside a finally block swallows the in-flight
+    exception; the `raise` above it becomes dead code.
+
+`scan_patterns.py` automates the mechanical ones: #8, #9, #12, plus mutable
+defaults. Python only; everything else still needs eyes.
 
 Reading order: README/CONTRIBUTING first, recent commits second, core logic third;
 diff copy-paste siblings line by line.
