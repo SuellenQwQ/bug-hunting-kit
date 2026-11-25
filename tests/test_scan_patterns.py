@@ -93,6 +93,71 @@ def test_annotated_mutable_default_is_still_flagged():
     assert rules(src) == ["W004"]
 
 
+def test_time_sleep_in_async_is_flagged():
+    src = """
+async def worker():
+    time.sleep(1)
+"""
+    assert rules(src) == ["W005"]
+
+
+def test_awaited_sleep_is_not_flagged():
+    src = """
+async def worker():
+    await time.sleep(1)
+"""
+    assert rules(src) == []
+
+
+def test_sleep_in_nested_sync_def_is_not_flagged():
+    src = """
+async def worker():
+    def helper():
+        time.sleep(1)
+    helper()
+"""
+    assert rules(src) == []
+
+
+def test_sleep_in_plain_function_is_not_flagged():
+    src = """
+def worker():
+    time.sleep(1)
+"""
+    assert rules(src) == []
+
+
+def test_bare_except_pass_is_flagged():
+    src = """
+try:
+    risky()
+except:
+    pass
+"""
+    assert rules(src) == ["W006"]
+
+
+def test_bare_except_with_body_is_not_flagged():
+    src = """
+try:
+    risky()
+except:
+    log.exception("failed")
+    raise
+"""
+    assert rules(src) == []
+
+
+def test_typed_except_pass_is_not_flagged():
+    src = """
+try:
+    risky()
+except ValueError:
+    pass
+"""
+    assert rules(src) == []
+
+
 def test_syntax_error_is_reported(tmp_path):
     path = tmp_path / "broken.py"
     path.write_text("def f(:\n", encoding="utf-8")

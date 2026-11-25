@@ -24,9 +24,13 @@ Patterns that actually hit, each proven by a real find.
     forgets; zero-value defaults leak into comparisons.
 12. **`finally: return`** - a return inside a finally block swallows the in-flight
     exception; the `raise` above it becomes dead code.
+13. **Blocking the event loop** - `time.sleep()` inside an `async def` stalls
+    every other coroutine; the fix is `await asyncio.sleep()`.
+14. **Silent swallow** - bare `except: pass` erases every error, including the
+    ones the code above was supposed to surface.
 
-`scan_patterns.py` automates the mechanical ones: #8, #9, #12, plus mutable
-defaults. Python only; everything else still needs eyes.
+`scan_patterns.py` automates the mechanical ones: #8, #9, #12, #13, #14, plus
+mutable defaults. Python only; everything else still needs eyes.
 
 Reading order: README/CONTRIBUTING first, recent commits second, core logic third;
 diff copy-paste siblings line by line.

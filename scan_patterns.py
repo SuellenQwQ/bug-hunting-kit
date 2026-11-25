@@ -41,23 +41,26 @@ def _is_mutable_default(node):
     )
 
 
-def _returns_in_finally(stmts):
-    """Yield return/break/continue statements reachable inside a finally block.
+def _walk_scoped(stmts):
+    """Yield every node inside these statements, skipping nested scoped definitions.
 
-    Nested function bodies are skipped: their returns cannot mask the
-    exception that finally is handling.
+    A sleep inside a nested sync def runs in that function's own frame, and a
+    return inside a nested def cannot mask the surrounding finally.
     """
     stack = list(stmts)
     while stack:
         node = stack.pop()
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
             continue
+        yield node
+        stack.extend(ast.iter_child_nodes(node))
+
+
+def _returns_in_finally(stmts):
+    """Yield return/break/continue reachable inside a finally block."""
+    for node in _walk_scoped(stmts):
         if isinstance(node, (ast.Return, ast.Break, ast.Continue)):
             yield node
-            continue
-        for child in ast.iter_child_nodes(node):
-            if isinstance(child, ast.stmt):
-                stack.append(child)
 
 
 class Scanner(ast.NodeVisitor):
@@ -80,6 +83,13 @@ class Scanner(ast.NodeVisitor):
     def visit_Try(self, node):
         for stmt in _returns_in_finally(node.finalbody):
             self._add(stmt, "W001", "return/break/continue inside finally swallows the exception")
+        for handler in node.handlers:
+            if (
+                handler.type is None
+                and handler.body
+                and all(isinstance(s, ast.Pass) for s in handler.body)
+            ):
+                self._add(handler, "W006", "bare except with only pass hides every error")
         self.generic_visit(node)
 
     # Same node shape on Python 3.11+; never dispatched on older versions.
@@ -129,7 +139,22 @@ class Scanner(ast.NodeVisitor):
         self._check_defaults(node)
         self.generic_visit(node)
 
-    visit_AsyncFunctionDef = visit_FunctionDef
+    def visit_AsyncFunctionDef(self, node):
+        self._check_defaults(node)
+        nodes = list(_walk_scoped(node.body))
+        awaited = {id(n.value) for n in nodes if isinstance(n, ast.Await)}
+        for n in nodes:
+            if (
+                isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Attribute)
+                and n.func.attr == "sleep"
+                and isinstance(n.func.value, ast.Name)
+                and n.func.value.id == "time"
+                and id(n) not in awaited
+            ):
+                self._add(n, "W005",
+                          "time.sleep inside async def blocks the event loop (use asyncio.sleep)")
+        self.generic_visit(node)
 
 
 def scan_source(source, path="<memory>"):
