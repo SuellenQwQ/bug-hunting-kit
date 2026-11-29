@@ -9,7 +9,7 @@ The toolkit behind my daily habit: **read one open-source project, file one veri
 | File | Purpose |
 |---|---|
 | `file_issue.py` | File a GitHub issue from the CLI (stdlib only). Reads `GITHUB_TOKEN` or the stored git credential. |
-| `scan_patterns.py` | Static scan for six mechanical bug patterns (finally-return, discarded str result, `lstrip` charset, mutable default, blocking `time.sleep` in async code, bare `except: pass`). Candidates, not verdicts. |
+| `scan_patterns.py` | Static scan for seven mechanical bug patterns (finally-return, discarded str result, `lstrip` charset, mutable default, blocking `time.sleep` in async code, bare `except: pass`, removing items from the list being iterated). Candidates, not verdicts. |
 | `METHODOLOGY.md` | The bug patterns I hunt for, ranked by hit rate, each born from a real find. |
 
 ## Usage
