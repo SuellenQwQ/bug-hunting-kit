@@ -121,6 +121,22 @@ class Scanner(ast.NodeVisitor):
                           % (func.attr, literal))
         self.generic_visit(node)
 
+    def visit_For(self, node):
+        iterable = node.iter
+        if isinstance(iterable, ast.Name):
+            name = iterable.id
+            for child in _walk_scoped(node.body):
+                if (
+                    isinstance(child, ast.Call)
+                    and isinstance(child.func, ast.Attribute)
+                    and child.func.attr in ("remove", "pop")
+                    and isinstance(child.func.value, ast.Name)
+                    and child.func.value.id == name
+                ):
+                    self._add(child, "W007",
+                              "mutating %r while iterating it skips elements" % name)
+        self.generic_visit(node)
+
     def _check_defaults(self, node):
         args = node.args
         positional = getattr(args, "posonlyargs", []) + args.args
