@@ -178,3 +178,52 @@ def test_snippet_is_first_line_of_node():
     src = 's.replace(\n    "a",\n    "b",\n)\n'
     hits = scan_patterns.scan_source(src)
     assert hits[0]["snippet"] == 's.replace('
+
+
+def test_remove_while_iterating_is_flagged():
+    src = """
+def drop(items):
+    for item in items:
+        if bad(item):
+            items.remove(item)
+"""
+    assert rules(src) == ["W007"]
+
+
+def test_pop_while_iterating_is_flagged():
+    src = """
+def drop(items):
+    for item in items:
+        items.pop()
+"""
+    assert rules(src) == ["W007"]
+
+
+def test_remove_from_other_list_is_not_flagged():
+    src = """
+def drop(items, junk):
+    for item in items:
+        junk.remove(item)
+"""
+    assert rules(src) == []
+
+
+def test_iterating_a_copy_is_not_flagged():
+    src = """
+def drop(items):
+    for item in list(items):
+        if bad(item):
+            items.remove(item)
+"""
+    assert rules(src) == []
+
+
+def test_remove_in_nested_function_is_not_flagged():
+    src = """
+def drop(items):
+    for item in items:
+        def cleanup():
+            items.remove(item)
+        cleanup()
+"""
+    assert rules(src) == []
