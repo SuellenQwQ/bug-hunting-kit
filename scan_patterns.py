@@ -6,6 +6,7 @@ hit is a candidate to read, not a verdict.
 
 Usage:
     python scan_patterns.py PATH [PATH ...]
+    python scan_patterns.py PATH --only W001,W007
     python scan_patterns.py PATH --json
 """
 import argparse
@@ -212,10 +213,30 @@ def iter_python_files(target):
         yield path
 
 
+def filter_findings(findings, only=None):
+    """Keep only the requested rule codes when --only is given."""
+    if not only:
+        return findings
+    wanted = {code.strip().upper() for code in only.split(",") if code.strip()}
+    return [f for f in findings if f["rule"] in wanted]
+
+
+def exit_code(findings, strict=False):
+    """Parse errors (E001) are informational unless --strict."""
+    if any(f["rule"] != "E001" for f in findings):
+        return 1
+    if strict and findings:
+        return 1
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Scan Python files for known bug patterns")
     parser.add_argument("paths", nargs="+", type=Path, help="files or directories to scan")
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
+    parser.add_argument("--only", help="comma-separated rule codes to keep, e.g. W001,W007")
+    parser.add_argument("--strict", action="store_true",
+                        help="parse errors (E001) also fail the run")
     args = parser.parse_args(argv)
 
     findings = []
@@ -225,6 +246,7 @@ def main(argv=None):
             continue
         for path in iter_python_files(target):
             findings.extend(scan_file(path))
+    findings = filter_findings(findings, args.only)
     findings.sort(key=lambda f: (f["path"], f["line"], f["col"], f["rule"]))
 
     if args.json:
@@ -236,7 +258,7 @@ def main(argv=None):
                 print("    " + f["snippet"])
         print("%d finding(s)" % len(findings), file=sys.stderr)
 
-    return 1 if findings else 0
+    return exit_code(findings, args.strict)
 
 
 if __name__ == "__main__":
