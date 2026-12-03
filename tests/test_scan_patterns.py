@@ -227,3 +227,22 @@ def drop(items):
         cleanup()
 """
     assert rules(src) == []
+
+
+def test_filter_findings_limits_rules():
+    findings = [
+        {"rule": "W001", "path": "a.py", "line": 1, "col": 1, "message": "m", "snippet": ""},
+        {"rule": "W007", "path": "b.py", "line": 2, "col": 1, "message": "m", "snippet": ""},
+    ]
+    assert [f["rule"] for f in scan_patterns.filter_findings(findings, "w001")] == ["W001"]
+    assert scan_patterns.filter_findings(findings, " W007 ") == [findings[1]]
+    assert scan_patterns.filter_findings(findings, None) == findings
+
+
+def test_exit_code_ignores_parse_errors_by_default():
+    parse_error = {"rule": "E001", "path": "a.py", "line": 1, "col": 1, "message": "m", "snippet": ""}
+    real = {"rule": "W007", "path": "a.py", "line": 2, "col": 1, "message": "m", "snippet": ""}
+    assert scan_patterns.exit_code([parse_error]) == 0
+    assert scan_patterns.exit_code([parse_error], strict=True) == 1
+    assert scan_patterns.exit_code([real]) == 1
+    assert scan_patterns.exit_code([]) == 0
