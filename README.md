@@ -17,6 +17,7 @@ The toolkit behind my daily habit: **read one open-source project, file one veri
 ```bash
 python file_issue.py --repo owner/repo --title "fix: ..." --body-file issue.md
 python scan_patterns.py path/to/repo
+python scan_patterns.py path/to/repo --only W001,W007
 ```
 
 ## Ground rules
