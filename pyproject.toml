@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bug-hunting-kit"
+version = "0.1.0"
+description = "The toolkit behind a daily bug-hunting habit: verified issue reports plus a small pattern scanner."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Suellen (SuellenQwQ)" }]
+requires-python = ">=3.8"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.urls]
+Homepage = "https://github.com/SuellenQwQ/bug-hunting-kit"
+
+[tool.setuptools]
+py-modules = ["scan_patterns", "file_issue"]
